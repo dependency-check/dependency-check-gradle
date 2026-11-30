@@ -13,7 +13,7 @@ class GradleTestVersion {
     final static def supportedVersions = [
             new GradleTestVersion(version: '7.6.6',  minJdk: 8,  maxJdk: 19),
             new GradleTestVersion(version: '8.14.8', minJdk: 8,  maxJdk: 25),
-            new GradleTestVersion(version: '9.9.2',  minJdk: 17, maxJdk: 27),
+            new GradleTestVersion(version: '9.9.3',  minJdk: 17, maxJdk: 27),
     ]
 
     final static def supportedVersionsForCurrentJvm =
