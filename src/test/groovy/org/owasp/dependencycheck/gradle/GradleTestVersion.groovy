@@ -4,6 +4,7 @@ import org.gradle.api.JavaVersion
 import spock.util.environment.Jvm
 
 class GradleTestVersion {
+
     /**
      * The versions of Gradle supported by the plugin which should be tested against, alongside their supported
      * Java versions.
