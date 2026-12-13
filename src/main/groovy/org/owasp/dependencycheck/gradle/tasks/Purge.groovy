@@ -19,6 +19,7 @@
 package org.owasp.dependencycheck.gradle.tasks
 
 import groovy.transform.CompileStatic
+import org.gradle.api.GradleException
 import org.gradle.api.tasks.TaskAction
 import org.owasp.dependencycheck.Engine
 
@@ -43,14 +44,25 @@ abstract class Purge extends ConfiguredTask {
     purge() {
         initializeSettings()
         Engine engine = null
+        boolean purged = false
+        RuntimeException cause = null
         try {
             engine = new Engine(Engine.Mode.EVIDENCE_PROCESSING, getSettings())
-            engine.purge()
+            purged = engine.purge()
+        } catch (RuntimeException ex) {
+            cause = ex
         } finally {
             if (engine != null) {
                 engine.close()
             }
             cleanup()
+        }
+        if (!purged) {
+            String msg = 'Unable to purge the local dependency-check data; see the log for details'
+            if (failOnError.get()) {
+                throw new GradleException(msg, cause)
+            }
+            logger.error(msg, cause)
         }
     }
 
