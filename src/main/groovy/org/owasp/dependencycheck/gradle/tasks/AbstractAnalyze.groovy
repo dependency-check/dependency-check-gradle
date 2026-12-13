@@ -23,7 +23,6 @@ import com.github.packageurl.PackageURLBuilder
 import groovy.transform.CompileDynamic
 import groovy.transform.CompileStatic
 import org.gradle.api.GradleException
-import org.gradle.api.InvalidUserDataException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ModuleVersionIdentifier
@@ -57,7 +56,6 @@ import org.owasp.dependencycheck.exception.ExceptionCollection
 import org.owasp.dependencycheck.exception.ReportException
 import org.owasp.dependencycheck.gradle.extension.AnalyzerExtension
 import org.owasp.dependencycheck.gradle.extension.CacheExtension
-import org.owasp.dependencycheck.gradle.extension.HostedSuppressionsExtension
 import org.owasp.dependencycheck.gradle.extension.SlackExtension
 import org.owasp.dependencycheck.gradle.service.SlackNotificationSenderService
 import org.owasp.dependencycheck.utils.Checksum
@@ -146,7 +144,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
     final ListProperty<String> analyzedTypes
 
     @Nested abstract SlackExtension getSlack()
-    @Nested abstract HostedSuppressionsExtension getHostedSuppressions()
     @Nested abstract CacheExtension getCache()
     @Nested abstract AnalyzerExtension getAnalyzers()
 
@@ -180,14 +177,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
 
         slack.enabled.convention(defaults.slack.enabled)
         slack.webhookUrl.convention(defaults.slack.webhookUrl)
-
-        hostedSuppressions.enabled.convention(defaults.hostedSuppressions.enabled)
-        hostedSuppressions.forceupdate.convention(defaults.hostedSuppressions.forceupdate)
-        hostedSuppressions.url.convention(defaults.hostedSuppressions.url)
-        hostedSuppressions.user.convention(defaults.hostedSuppressions.user)
-        hostedSuppressions.password.convention(defaults.hostedSuppressions.password)
-        hostedSuppressions.bearerToken.convention(defaults.hostedSuppressions.bearerToken)
-        hostedSuppressions.validForHours.convention(defaults.hostedSuppressions.validForHours)
 
         cache.nodeAudit.convention(defaults.cache.nodeAudit)
         cache.central.convention(defaults.cache.central)
@@ -239,13 +228,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
         analyzers.nexus.username.convention(defaults.analyzers.nexus.username)
         analyzers.nexus.password.convention(defaults.analyzers.nexus.password)
 
-        analyzers.kev.enabled.convention(defaults.analyzers.kev.enabled)
-        analyzers.kev.url.convention(defaults.analyzers.kev.url)
-        analyzers.kev.validForHours.convention(defaults.analyzers.kev.validForHours)
-        analyzers.kev.user.convention(defaults.analyzers.kev.user)
-        analyzers.kev.password.convention(defaults.analyzers.kev.password)
-        analyzers.kev.bearerToken.convention(defaults.analyzers.kev.bearerToken)
-
         analyzers.nodePackage.enabled.convention(defaults.analyzers.nodePackage.enabled)
         analyzers.nodePackage.skipDevDependencies.convention(defaults.analyzers.nodePackage.skipDevDependencies)
 
@@ -257,15 +239,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
         analyzers.nodeAudit.yarnPath.convention(defaults.analyzers.nodeAudit.yarnPath)
         analyzers.nodeAudit.pnpmEnabled.convention(defaults.analyzers.nodeAudit.pnpmEnabled)
         analyzers.nodeAudit.pnpmPath.convention(defaults.analyzers.nodeAudit.pnpmPath)
-
-        analyzers.retirejs.enabled.convention(defaults.analyzers.retirejs.enabled)
-        analyzers.retirejs.forceupdate.convention(defaults.analyzers.retirejs.forceupdate)
-        analyzers.retirejs.retireJsUrl.convention(defaults.analyzers.retirejs.retireJsUrl)
-        analyzers.retirejs.user.convention(defaults.analyzers.retirejs.user)
-        analyzers.retirejs.password.convention(defaults.analyzers.retirejs.password)
-        analyzers.retirejs.bearerToken.convention(defaults.analyzers.retirejs.bearerToken)
-        analyzers.retirejs.filterNonVulnerable.convention(defaults.analyzers.retirejs.filterNonVulnerable)
-        analyzers.retirejs.filters.convention(defaults.analyzers.retirejs.filters)
 
         analyzers.artifactory.enabled.convention(defaults.analyzers.artifactory.enabled)
         analyzers.artifactory.parallelAnalysis.convention(defaults.analyzers.artifactory.parallelAnalysis)
@@ -291,19 +264,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
 
         settings.setFloat(JUNIT_FAIL_ON_CVSS, junitFailOnCVSS.get())
         settings.setBooleanIfNotNull(FAIL_ON_UNUSED_SUPPRESSION_RULE, failBuildOnUnusedSuppressionRule.getOrNull())
-        settings.setBooleanIfNotNull(HOSTED_SUPPRESSIONS_ENABLED, hostedSuppressions.enabled.getOrNull())
-        settings.setBooleanIfNotNull(HOSTED_SUPPRESSIONS_FORCEUPDATE, hostedSuppressions.forceupdate.getOrNull())
-        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_URL, hostedSuppressions.url.getOrNull())
-        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_USER, hostedSuppressions.user.getOrNull())
-        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_PASSWORD, hostedSuppressions.password.getOrNull())
-        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_BEARER_TOKEN, hostedSuppressions.bearerToken.getOrNull())
-        if (hostedSuppressions.validForHours.getOrNull() != null) {
-            if (hostedSuppressions.validForHours.getOrNull() >= 0) {
-                settings.setInt(HOSTED_SUPPRESSIONS_VALID_FOR_HOURS, hostedSuppressions.validForHours.getOrNull())
-            } else {
-                throw new InvalidUserDataException('Invalid setting: `validForHours` must be 0 or greater')
-            }
-        }
 
         settings.setBooleanIfNotNull(ANALYZER_JAR_ENABLED, analyzers.jarEnabled.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_NUSPEC_ENABLED, analyzers.nuspecEnabled.getOrNull())
@@ -325,12 +285,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
 
         settings.setBooleanIfNotNull(ANALYZER_EXPERIMENTAL_ENABLED, analyzers.experimentalEnabled.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_ARCHIVE_ENABLED, analyzers.archiveEnabled.getOrNull())
-        settings.setBooleanIfNotNull(ANALYZER_KNOWN_EXPLOITED_ENABLED, analyzers.kev.enabled.getOrNull())
-        settings.setStringIfNotNull(KEV_URL, analyzers.kev.url.getOrNull())
-        settings.setIntIfNotNull(KEV_CHECK_VALID_FOR_HOURS, analyzers.kev.validForHours.getOrNull())
-        settings.setStringIfNotNull(KEV_USER, analyzers.kev.user.getOrNull())
-        settings.setStringIfNotNull(KEV_PASSWORD, analyzers.kev.password.getOrNull())
-        settings.setStringIfNotNull(KEV_BEARER_TOKEN, analyzers.kev.bearerToken.getOrNull())
         settings.setStringIfNotEmpty(ADDITIONAL_ZIP_EXTENSIONS, analyzers.zipExtensions.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_ASSEMBLY_ENABLED, analyzers.assemblyEnabled.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_MSBUILD_PROJECT_ENABLED, analyzers.msbuildEnabled.getOrNull())
@@ -371,14 +325,6 @@ abstract class AbstractAnalyze extends ConfiguredTask {
         settings.setStringIfNotNull(ANALYZER_YARN_PATH, analyzers.nodeAudit.yarnPath.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_PNPM_AUDIT_ENABLED, analyzers.nodeAudit.pnpmEnabled.getOrNull())
         settings.setStringIfNotNull(ANALYZER_PNPM_PATH, analyzers.nodeAudit.pnpmPath.getOrNull())
-        settings.setBooleanIfNotNull(ANALYZER_RETIREJS_ENABLED, analyzers.retirejs.enabled.getOrNull())
-        settings.setBooleanIfNotNull(ANALYZER_RETIREJS_FORCEUPDATE, analyzers.retirejs.forceupdate.getOrNull())
-        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_URL, analyzers.retirejs.retireJsUrl.getOrNull())
-        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_USER, analyzers.retirejs.user.getOrNull())
-        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_PASSWORD, analyzers.retirejs.password.getOrNull())
-        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_BEARER_TOKEN, analyzers.retirejs.bearerToken.getOrNull())
-        settings.setBooleanIfNotNull(ANALYZER_RETIREJS_FILTER_NON_VULNERABLE, analyzers.retirejs.filterNonVulnerable.getOrNull())
-        settings.setArrayIfNotEmpty(ANALYZER_RETIREJS_FILTERS, analyzers.retirejs.filters.getOrElse([]))
 
         settings.setBooleanIfNotNull(ANALYZER_ARTIFACTORY_ENABLED, analyzers.artifactory.enabled.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_ARTIFACTORY_PARALLEL_ANALYSIS, analyzers.artifactory.parallelAnalysis.getOrNull())

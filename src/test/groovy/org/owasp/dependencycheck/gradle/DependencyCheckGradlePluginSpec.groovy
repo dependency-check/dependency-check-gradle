@@ -270,6 +270,37 @@ class DependencyCheckGradlePluginSpec extends Specification {
         DependencyCheckPlugin.AGGREGATE_TASK | _
     }
 
+    def 'hosted suppressions, KEV and RetireJS settings configure #taskName settings'() {
+        given:
+        project.dependencyCheck {
+            hostedSuppressions.url = 'https://mirror/suppressions.xml'
+            hostedSuppressions.validForHours = 6
+            analyzers.kev.url = 'https://mirror/kev.json'
+            analyzers.kev.bearerToken = 'kev-token'
+            analyzers.retirejs.retireJsUrl = 'https://mirror/retire.json'
+            analyzers.retirejs.forceupdate = true
+        }
+        def task = project.tasks.findByName(taskName)
+        task.analyzers.kev.validForHours = 12
+
+        when:
+        task.initializeSettings()
+
+        then:
+        verifyAll(task.settings as Settings) {
+            getString(HOSTED_SUPPRESSIONS_URL) == 'https://mirror/suppressions.xml'
+            getInt(HOSTED_SUPPRESSIONS_VALID_FOR_HOURS) == 6
+            getString(KEV_URL) == 'https://mirror/kev.json'
+            getString(KEV_BEARER_TOKEN) == 'kev-token'
+            getInt(KEV_CHECK_VALID_FOR_HOURS) == 12
+            getString(ANALYZER_RETIREJS_REPO_JS_URL) == 'https://mirror/retire.json'
+            getBoolean(ANALYZER_RETIREJS_FORCEUPDATE)
+        }
+
+        where:
+        taskName << [DependencyCheckPlugin.UPDATE_TASK, DependencyCheckPlugin.ANALYZE_TASK, DependencyCheckPlugin.AGGREGATE_TASK]
+    }
+
     def 'scanConfigurations and skipConfigurations are mutually exclusive'() {
         when:
         project.dependencyCheck {

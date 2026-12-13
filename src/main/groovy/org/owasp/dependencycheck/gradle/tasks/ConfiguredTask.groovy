@@ -20,13 +20,16 @@ package org.owasp.dependencycheck.gradle.tasks
 
 import groovy.transform.CompileStatic
 import org.gradle.api.DefaultTask
+import org.gradle.api.InvalidUserDataException
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Nested
 import org.owasp.dependencycheck.gradle.DependencyCheckPlugin
 import org.owasp.dependencycheck.gradle.extension.DataExtension
 import org.owasp.dependencycheck.gradle.extension.DependencyCheckExtension
+import org.owasp.dependencycheck.gradle.extension.HostedSuppressionsExtension
 import org.owasp.dependencycheck.gradle.extension.NvdExtension
+import org.owasp.dependencycheck.gradle.extension.UpdateAnalyzerExtension
 import org.owasp.dependencycheck.utils.Downloader
 import org.owasp.dependencycheck.utils.Settings
 
@@ -59,6 +62,8 @@ abstract class ConfiguredTask extends DefaultTask {
 
     @Nested abstract NvdExtension getNvd()
     @Nested abstract DataExtension getData()
+    @Nested abstract HostedSuppressionsExtension getHostedSuppressions()
+    @Nested abstract UpdateAnalyzerExtension getAnalyzers()
 
     ConfiguredTask() {
         this.defaults = project.extensions.getByName(DependencyCheckPlugin.CHECK_EXTENSION_NAME) as DependencyCheckExtension
@@ -87,6 +92,30 @@ abstract class ConfiguredTask extends DefaultTask {
         data.password.convention(defaults.data.password)
         data.driver.convention(defaults.data.driver)
         data.driverPath.convention(defaults.data.driverPath)
+
+        hostedSuppressions.enabled.convention(defaults.hostedSuppressions.enabled)
+        hostedSuppressions.forceupdate.convention(defaults.hostedSuppressions.forceupdate)
+        hostedSuppressions.url.convention(defaults.hostedSuppressions.url)
+        hostedSuppressions.user.convention(defaults.hostedSuppressions.user)
+        hostedSuppressions.password.convention(defaults.hostedSuppressions.password)
+        hostedSuppressions.bearerToken.convention(defaults.hostedSuppressions.bearerToken)
+        hostedSuppressions.validForHours.convention(defaults.hostedSuppressions.validForHours)
+
+        analyzers.kev.enabled.convention(defaults.analyzers.kev.enabled)
+        analyzers.kev.url.convention(defaults.analyzers.kev.url)
+        analyzers.kev.validForHours.convention(defaults.analyzers.kev.validForHours)
+        analyzers.kev.user.convention(defaults.analyzers.kev.user)
+        analyzers.kev.password.convention(defaults.analyzers.kev.password)
+        analyzers.kev.bearerToken.convention(defaults.analyzers.kev.bearerToken)
+
+        analyzers.retirejs.enabled.convention(defaults.analyzers.retirejs.enabled)
+        analyzers.retirejs.forceupdate.convention(defaults.analyzers.retirejs.forceupdate)
+        analyzers.retirejs.retireJsUrl.convention(defaults.analyzers.retirejs.retireJsUrl)
+        analyzers.retirejs.user.convention(defaults.analyzers.retirejs.user)
+        analyzers.retirejs.password.convention(defaults.analyzers.retirejs.password)
+        analyzers.retirejs.bearerToken.convention(defaults.analyzers.retirejs.bearerToken)
+        analyzers.retirejs.filterNonVulnerable.convention(defaults.analyzers.retirejs.filterNonVulnerable)
+        analyzers.retirejs.filters.convention(defaults.analyzers.retirejs.filters)
     }
 
     /**
@@ -134,6 +163,36 @@ abstract class ConfiguredTask extends DefaultTask {
         settings.setStringIfNotEmpty(NVD_API_DATAFEED_BEARER_TOKEN, nvd.datafeedBearerToken.getOrNull())
         settings.setIntIfNotNull(CONNECTION_TIMEOUT, connectionTimeout.map { it.toMillis().intValue() }.getOrNull())
         settings.setIntIfNotNull(CONNECTION_READ_TIMEOUT, readTimeout.map { it.toMillis().intValue() }.getOrNull())
+
+        settings.setBooleanIfNotNull(HOSTED_SUPPRESSIONS_ENABLED, hostedSuppressions.enabled.getOrNull())
+        settings.setBooleanIfNotNull(HOSTED_SUPPRESSIONS_FORCEUPDATE, hostedSuppressions.forceupdate.getOrNull())
+        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_URL, hostedSuppressions.url.getOrNull())
+        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_USER, hostedSuppressions.user.getOrNull())
+        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_PASSWORD, hostedSuppressions.password.getOrNull())
+        settings.setStringIfNotNull(HOSTED_SUPPRESSIONS_BEARER_TOKEN, hostedSuppressions.bearerToken.getOrNull())
+        if (hostedSuppressions.validForHours.getOrNull() != null) {
+            if (hostedSuppressions.validForHours.getOrNull() >= 0) {
+                settings.setInt(HOSTED_SUPPRESSIONS_VALID_FOR_HOURS, hostedSuppressions.validForHours.getOrNull())
+            } else {
+                throw new InvalidUserDataException('Invalid setting: `validForHours` must be 0 or greater')
+            }
+        }
+
+        settings.setBooleanIfNotNull(ANALYZER_KNOWN_EXPLOITED_ENABLED, analyzers.kev.enabled.getOrNull())
+        settings.setStringIfNotNull(KEV_URL, analyzers.kev.url.getOrNull())
+        settings.setIntIfNotNull(KEV_CHECK_VALID_FOR_HOURS, analyzers.kev.validForHours.getOrNull())
+        settings.setStringIfNotNull(KEV_USER, analyzers.kev.user.getOrNull())
+        settings.setStringIfNotNull(KEV_PASSWORD, analyzers.kev.password.getOrNull())
+        settings.setStringIfNotNull(KEV_BEARER_TOKEN, analyzers.kev.bearerToken.getOrNull())
+
+        settings.setBooleanIfNotNull(ANALYZER_RETIREJS_ENABLED, analyzers.retirejs.enabled.getOrNull())
+        settings.setBooleanIfNotNull(ANALYZER_RETIREJS_FORCEUPDATE, analyzers.retirejs.forceupdate.getOrNull())
+        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_URL, analyzers.retirejs.retireJsUrl.getOrNull())
+        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_USER, analyzers.retirejs.user.getOrNull())
+        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_PASSWORD, analyzers.retirejs.password.getOrNull())
+        settings.setStringIfNotNull(ANALYZER_RETIREJS_REPO_JS_BEARER_TOKEN, analyzers.retirejs.bearerToken.getOrNull())
+        settings.setBooleanIfNotNull(ANALYZER_RETIREJS_FILTER_NON_VULNERABLE, analyzers.retirejs.filterNonVulnerable.getOrNull())
+        settings.setArrayIfNotEmpty(ANALYZER_RETIREJS_FILTERS, analyzers.retirejs.filters.getOrElse([]))
         Downloader.getInstance().configure(settings)
     }
 

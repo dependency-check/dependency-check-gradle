@@ -6,6 +6,7 @@ import spock.lang.Specification
 import spock.lang.TempDir
 import spock.util.io.FileSystemFixture
 
+import static org.gradle.testkit.runner.TaskOutcome.FAILED
 import static org.gradle.testkit.runner.TaskOutcome.SUCCESS
 
 class DependencyCheckPluginIntegSpec extends Specification {
@@ -122,6 +123,36 @@ class DependencyCheckPluginIntegSpec extends Specification {
 
         where:
         gradle << GradleTestVersion.supportedVersionsForCurrentJvm
+    }
+
+    def "purge task honors failOnError=#failOnError when there is nothing to purge"() {
+        given:
+        fileSystemFixture.create {
+            file("build.gradle").text = """
+                plugins {
+                    id 'org.owasp.dependencycheck'
+                }
+                dependencyCheck {
+                    failOnError = $failOnError
+                    data.directory = file('empty-data').absolutePath
+                }
+            """.stripIndent()
+        }
+        def runner = GradleRunner.create()
+                .withProjectDir(fileSystemFixture.dir("").toFile())
+                .withArguments(DependencyCheckPlugin.PURGE_TASK)
+                .withPluginClasspath()
+                .forwardOutput()
+
+        when:
+        def result = failOnError ? runner.buildAndFail() : runner.build()
+
+        then:
+        result.task(":$DependencyCheckPlugin.PURGE_TASK").outcome == (failOnError ? FAILED : SUCCESS)
+        result.output.contains('Unable to purge the local dependency-check data')
+
+        where:
+        failOnError << [true, false]
     }
 
     @IgnoreIf(value = { !jvm.isJavaVersionCompatible(17) }, reason = "Quarkus under test requires Java 17")

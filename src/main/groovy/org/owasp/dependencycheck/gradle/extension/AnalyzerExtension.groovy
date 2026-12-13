@@ -31,7 +31,7 @@ import javax.inject.Inject
  * The analyzer configuration extension. Any value not configured will use the dependency-check-core defaults.
  */
 @CompileStatic
-abstract class AnalyzerExtension {
+abstract class AnalyzerExtension extends UpdateAnalyzerExtension {
     @Inject abstract ObjectFactory getObjects()
     private final Property<Boolean> experimentalEnabled
     private final Property<Boolean> archiveEnabled
@@ -520,16 +520,6 @@ abstract class AnalyzerExtension {
     }
 
     /**
-     * The configuration extension for known exploited vulnerabilities settings.
-     */
-    @Nested abstract KEVExtension getKev()
-
-    /**
-     * The configuration extension for retirejs settings.
-     */
-    @Nested abstract RetireJSExtension getRetirejs()
-
-    /**
      * The configuration extension for the node audit settings.
      */
     @Nested abstract NodeAuditExtension getNodeAudit()
@@ -553,26 +543,6 @@ abstract class AnalyzerExtension {
      * Nexus configuration extension.
      */
     @Nested abstract NexusExtension getNexus()
-
-    /**
-     * Allows programmatic configuration of the KEV extension
-     * @param config the action to configure the KEV extension
-     * @return the KEV extension
-     */
-    def kev(Action<KEVExtension> config) {
-        config.execute(kev)
-        return kev
-    }
-
-    /**
-     * Allows programmatic configuration of the retirejs extension
-     * @param config the action to configure the retirejs extension
-     * @return the retirejs extension
-     */
-    def retirejs(Action<RetireJSExtension> config) {
-        config.execute(retirejs)
-        return retirejs
-    }
 
     /**
      * Allows programmatic configuration of the artifactory extension
