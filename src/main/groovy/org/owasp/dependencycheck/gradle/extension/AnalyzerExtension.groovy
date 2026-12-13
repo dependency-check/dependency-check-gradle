@@ -45,6 +45,8 @@ abstract class AnalyzerExtension {
     private final Property<Boolean> golangDepEnabled
     private final Property<Boolean> golangModEnabled
     private final Property<String> pathToGo
+    private final Property<Boolean> golangVulncheckEnabled
+    private final Property<String> pathToGovulncheck
     private final Property<Boolean> cocoapodsEnabled
     private final Property<Boolean> swiftEnabled
     private final Property<Boolean> dartEnabled
@@ -77,6 +79,8 @@ abstract class AnalyzerExtension {
         this.golangDepEnabled = objects.property(Boolean)
         this.golangModEnabled = objects.property(Boolean)
         this.pathToGo = objects.property(String)
+        this.golangVulncheckEnabled = objects.property(Boolean)
+        this.pathToGovulncheck = objects.property(String)
         this.cocoapodsEnabled = objects.property(Boolean)
         this.swiftEnabled = objects.property(Boolean)
         this.dartEnabled = objects.property(Boolean)
@@ -252,6 +256,33 @@ abstract class AnalyzerExtension {
 
     void setPathToGo(String value) {
         pathToGo.set(value)
+    }
+
+    /**
+     * Sets whether the Golang Vulncheck Analyzer is enabled; this requires `go`
+     * and `govulncheck` to be installed. Default is false.
+     */
+    @Input
+    @Optional
+    Property<Boolean> getGolangVulncheckEnabled() {
+        return golangVulncheckEnabled
+    }
+
+    void setGolangVulncheckEnabled(Boolean value) {
+        golangVulncheckEnabled.set(value)
+    }
+
+    /**
+     * The path to the `govulncheck` executable.
+     */
+    @Input
+    @Optional
+    Property<String> getPathToGovulncheck() {
+        return pathToGovulncheck
+    }
+
+    void setPathToGovulncheck(String value) {
+        pathToGovulncheck.set(value)
     }
 
     /**

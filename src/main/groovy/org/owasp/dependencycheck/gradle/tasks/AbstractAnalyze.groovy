@@ -205,6 +205,8 @@ abstract class AbstractAnalyze extends ConfiguredTask {
         analyzers.golangDepEnabled.convention(defaults.analyzers.golangDepEnabled)
         analyzers.golangModEnabled.convention(defaults.analyzers.golangModEnabled)
         analyzers.pathToGo.convention(defaults.analyzers.pathToGo)
+        analyzers.golangVulncheckEnabled.convention(defaults.analyzers.golangVulncheckEnabled)
+        analyzers.pathToGovulncheck.convention(defaults.analyzers.pathToGovulncheck)
         analyzers.cocoapodsEnabled.convention(defaults.analyzers.cocoapodsEnabled)
         analyzers.swiftEnabled.convention(defaults.analyzers.swiftEnabled)
         analyzers.dartEnabled.convention(defaults.analyzers.dartEnabled)
@@ -336,6 +338,8 @@ abstract class AbstractAnalyze extends ConfiguredTask {
         settings.setBooleanIfNotNull(ANALYZER_GOLANG_DEP_ENABLED, analyzers.golangDepEnabled.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_GOLANG_MOD_ENABLED, analyzers.golangModEnabled.getOrNull())
         settings.setStringIfNotNull(ANALYZER_GOLANG_PATH, analyzers.pathToGo.getOrNull())
+        settings.setBooleanIfNotNull(ANALYZER_GOLANG_VULNCHECK_ENABLED, analyzers.golangVulncheckEnabled.getOrNull())
+        settings.setStringIfNotEmpty(ANALYZER_GOLANG_VULNCHECK_PATH, analyzers.pathToGovulncheck.getOrNull())
 
         settings.setBooleanIfNotNull(ANALYZER_COCOAPODS_ENABLED, analyzers.cocoapodsEnabled.getOrNull())
         settings.setBooleanIfNotNull(ANALYZER_SWIFT_PACKAGE_MANAGER_ENABLED, analyzers.swiftEnabled.getOrNull())
